@@ -77,7 +77,6 @@ class _MyHomePageState extends State<MyHomePage> {
           // Column arranges its children vertically.
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            children: [
               Padding(
                 padding: const EdgeInsets.all(8.0),
                 child: TextField(
@@ -112,7 +111,6 @@ class _MyHomePageState extends State<MyHomePage> {
                   height: 300,
                 ),
               ),
-            ],
           ],
         ),
       ),
