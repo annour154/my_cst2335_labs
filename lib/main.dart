@@ -7,112 +7,122 @@ void main() {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Lab 2',
+      title: 'Lab 3',
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const MyHomePage(title: 'Login Page'),
+      home: const Lab3Page(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class Lab3Page extends StatefulWidget {
+  const Lab3Page({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<Lab3Page> createState() => _Lab3PageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
+class _Lab3PageState extends State<Lab3Page> {
+  int _selectedIndex = 0;
 
-  final TextEditingController _loginController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  var imageSource = "images/question-mark.png";
-  void _login() {
-    String password = _passwordController.text;   // get the password (Task 2)
-    setState(() {
-      if (password == "ASDF") {
-        imageSource = "images/idea.png";   // light bulb
-      } else {
-        imageSource = "images/stop.png";   // stop sign
-      }
-    });
+  Widget buildFoodCard(String imagePath, String title, String subtitle) {
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      elevation: 3,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Stack(
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(12),
+                  topRight: Radius.circular(12),
+                ),
+                child: Image.asset(
+                  imagePath,
+                  width: double.infinity,
+                  height: 200,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.85),
+                    shape: BoxShape.circle,
+                  ),
+                  padding: const EdgeInsets.all(6),
+                  child: const Icon(
+                    Icons.favorite,
+                    color: Colors.redAccent,
+                    size: 22,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Text(
+              subtitle,
+              style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget createLayout() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        buildFoodCard('images/pasta.jpg', 'Classic Pasta', 'Al dente pasta with homemade tomato and basil sauce'),
+        buildFoodCard('images/pizza.jpg', 'Margherita Pizza', 'Stone-baked with fresh mozzarella and tomato sauce'),
+        buildFoodCard('images/avocado-toast.jpg', 'Avocado Toast', 'Sourdough bread with smashed avocado and poached egg'),
+        buildFoodCard('images/pancakes.jpg', 'Fluffy Pancakes', 'Buttermilk stack served with maple syrup and berries'),
+        buildFoodCard('images/smoothie-bowl.jpg', 'Berry Smoothie Bowl', 'Açaí blend topped with granola, honey and fresh fruit'),
+        buildFoodCard('images/soup.jpg', 'Hearty Soup', 'Slow-cooked vegetables with herbs and crusty bread'),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called.
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text(widget.title),
+        title: const Text('Food Discovery'),
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column arranges its children vertically.
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-              Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: TextField(
-                  controller: _loginController,
-                  decoration: const InputDecoration(
-                    labelText: "Login name",
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: TextField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: "Password",
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: ElevatedButton(
-                  onPressed: _login,
-                  child: const Text("Login"),
-                ),
-              ),
-              Semantics(
-                label: "An image that changes based on the password entered",
-                child: Image.asset(
-                  imageSource,
-                  width: 300,
-                  height: 300,
-                ),
-              ),
-          ],
-        ),
+      body: SingleChildScrollView(child: createLayout()),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _selectedIndex,
+        onTap: (index) => setState(() => _selectedIndex = index),
+        type: BottomNavigationBarType.fixed,
+        selectedItemColor: Theme.of(context).colorScheme.primary,
+        unselectedItemColor: Colors.grey,
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: ''),
+          BottomNavigationBarItem(icon: Icon(Icons.search), label: ''),
+          BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: ''),
+          BottomNavigationBarItem(icon: Icon(Icons.shopping_cart_outlined), label: ''),
+          BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: ''),
+        ],
       ),
     );
   }

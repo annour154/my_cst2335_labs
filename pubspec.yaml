@@ -65,6 +65,12 @@ flutter:
     - images/question-mark.png
     - images/idea.png
     - images/stop.png
+    - images/pasta.jpg
+    - images/pizza.jpg
+    - images/avocado-toast.jpg
+    - images/pancakes.jpg
+    - images/smoothie-bowl.jpg
+    - images/soup.jpg
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 
