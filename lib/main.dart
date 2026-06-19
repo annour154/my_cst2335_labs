@@ -1,26 +1,47 @@
 import 'package:flutter/material.dart';
+import 'package:encrypt_shared_preferences/provider.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await EncryptedSharedPreferencesAsync.initialize('mySecretKey16chr');
   runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
+  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Lab 3',
+      title: 'Lab 4',
       theme: ThemeData(
+        // This is the theme of your application.
+        //
+        // TRY THIS: Try running your application with "flutter run". You'll see
+        // the application has a purple toolbar. Then, without quitting the app,
+        // try changing the seedColor in the colorScheme below to Colors.green
+        // and then invoke "hot reload" (save your changes or press the "hot
+        // reload" button in a Flutter-supported IDE, or press "r" if you used
+        // the command line to start the app).
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const MyHomePage(title: 'Favorite Recipes'),
+      home: const MyHomePage(title: 'Login Page'),
     );
   }
 }
 
 class MyHomePage extends StatefulWidget {
   const MyHomePage({super.key, required this.title});
+
+  // This widget is the home page of your application. It is stateful, meaning
+  // that it has a State object (defined below) that contains fields that affect
+  // how it looks.
+
+  // This class is the configuration for the state. It holds the values (in this
+  // case the title) provided by the parent (in this case the App widget) and
+  // used by the build method of the State. Fields in a Widget subclass are
+  // always marked "final".
 
   final String title;
 
@@ -29,152 +50,139 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  int _selectedIndex = 0;
 
-  Widget buildFoodRow(BuildContext context, String imagePath, String title, String subtitle) {
-    final color = Theme.of(context).colorScheme;
+  final TextEditingController _loginController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  var imageSource = "images/question-mark.png";
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: color.surface,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.07),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              Image.asset(
-                imagePath,
-                width: double.infinity,
-                height: 200,
-                fit: BoxFit.cover,
-              ),
-              Positioned(
-                top: 12,
-                right: 12,
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: color.surface.withOpacity(0.92),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.favorite,
-                    color: Colors.redAccent,
-                    size: 18,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    color: color.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: color.onSurface.withOpacity(0.55),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+  // getInstance() is SYNCHRONOUS (initialize() already ran in main)
+  final EncryptedSharedPreferencesAsync _prefs =
+  EncryptedSharedPreferencesAsync.getInstance();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCredentials(); // load saved login when the app starts
   }
 
-  Widget createLayout(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        buildFoodRow(
-          context,
-          "images/pasta.jpg",
-          "Creamy Penne Alfredo",
-          "Penne in a rich parmesan cream sauce with fresh parsley",
+  Future<void> _loadCredentials() async {
+    // getString() is ASYNCHRONOUS — the reversal the lab warns about
+    String? savedLogin = await _prefs.getString('username');
+    String? savedPassword = await _prefs.getString('password');
+
+    if (savedLogin != null && savedLogin.isNotEmpty &&
+        savedPassword != null && savedPassword.isNotEmpty) {
+      _loginController.text = savedLogin;
+      _passwordController.text = savedPassword;
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Previous login name and password loaded'),
         ),
-        buildFoodRow(
-          context,
-          "images/pizza.jpg",
-          "Margherita Pizza",
-          "Wood-fired with tomato, melted mozzarella, and fresh basil",
-        ),
-        buildFoodRow(
-          context,
-          "images/avocado-toast.jpg",
-          "Avocado Toast",
-          "Toasted sourdough with smashed avocado, sesame, and chili flakes",
-        ),
-        buildFoodRow(
-          context,
-          "images/pancakes.jpg",
-          "Fluffy Pancakes",
-          "Buttermilk stack served with maple syrup",
-        ),
-        buildFoodRow(
-          context,
-          "images/smoothie-bowl.jpg",
-          "Berry Smoothie Bowl",
-          "Açaí blend topped with fresh berries and seeds",
-        ),
-        buildFoodRow(
-          context,
-          "images/soup.jpg",
-          "Hearty Soup",
-          "Slow-cooked vegetables with herbs",
-        ),
-      ],
+      );
+    }
+  }
+
+  void _login() {
+    // Week 2 behaviour: swap the image based on the password
+    String password = _passwordController.text;
+    setState(() {
+      if (password == "ASDF") {
+        imageSource = "images/idea.png";   // light bulb
+      } else {
+        imageSource = "images/stop.png";   // stop sign
+      }
+    });
+
+    // Lab 4 behaviour: ask whether to save the login
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Save Login?'),
+          content: const Text(
+              'Would you like to save your username and password for next time?'),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                // YES → save both strings
+                await _prefs.setString('username', _loginController.text);
+                await _prefs.setString('password', _passwordController.text);
+                if (!mounted) return;
+                Navigator.pop(context);
+              },
+              child: const Text('Yes'),
+            ),
+            TextButton(
+              onPressed: () async {
+                // NO → clear everything stored
+                await _prefs.clear();
+                if (!mounted) return;
+                Navigator.pop(context);
+              },
+              child: const Text('No'),
+            ),
+          ],
+        );
+      },
     );
   }
 
   @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme;
+  void dispose() {
+    _loginController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: color.inversePrimary,
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         title: Text(widget.title),
       ),
-      body: SingleChildScrollView(child: createLayout(context)),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: (index) => setState(() => _selectedIndex = index),
-        selectedItemColor: color.primary,
-        unselectedItemColor: color.onSurface.withOpacity(0.45),
-        showSelectedLabels: false,
-        showUnselectedLabels: false,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: ""),
-          BottomNavigationBarItem(icon: Icon(Icons.search), label: ""),
-          BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: ""),
-          BottomNavigationBarItem(icon: Icon(Icons.shopping_cart_outlined), label: ""),
-          BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: ""),
-        ],
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: TextField(
+                controller: _loginController,
+                decoration: const InputDecoration(
+                  labelText: "Login name",
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: TextField(
+                controller: _passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: "Password",
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: ElevatedButton(
+                onPressed: _login,
+                child: const Text("Login"),
+              ),
+            ),
+            Semantics(
+              label: "An image that changes based on the password entered",
+              child: Image.asset(
+                imageSource,
+                width: 300,
+                height: 300,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
