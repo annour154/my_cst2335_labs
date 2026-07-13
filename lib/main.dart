@@ -39,7 +39,7 @@ class MyHomePage extends StatelessWidget {
 }
 
 // Our custom component. It holds state (the list + text fields),
-// so it must be a StatefulWidget.
+// so it must be a StatefulWidget
 class ListPage extends StatefulWidget {
   const ListPage({super.key});
 
