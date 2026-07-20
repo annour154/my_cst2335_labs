@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+
 import 'database/app_database.dart';
-import 'database/shopping_item.dart';
 import 'database/shopping_dao.dart';
+import 'database/shopping_item.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized(); // required before touching the DB
   runApp(const MyApp());
 }
 
@@ -14,70 +14,39 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Shopping List',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
-      home: const MyHomePage(title: 'Shopping List'),
+      title: 'CST2335 Week 9',
+      theme: ThemeData(colorSchemeSeed: Colors.blue, useMaterial3: true),
+      home: const ItemPage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-  final String title;
+class ItemPage extends StatefulWidget {
+  const ItemPage({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<ItemPage> createState() => _ItemPageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  ShoppingDao? shoppingDao;
+class _ItemPageState extends State<ItemPage> {
   List<ShoppingItem> items = [];
-  late TextEditingController _nameController;
-  late TextEditingController _quantityController;
+  ShoppingItem? selectedItem;          // null = no detail shown
+  late ShoppingDao shoppingDao;
+
+  final _nameController = TextEditingController();
+  final _quantityController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController();
-    _quantityController = TextEditingController();
-    _initDatabase();
-  }
-
-  Future<void> _initDatabase() async {
-    final database =
-    await $FloorAppDatabase.databaseBuilder('app_database.db').build();
-    shoppingDao = database.shoppingDao;
-    _refreshItems(); // mark 2: load everything saved when the app launches
-  }
-
-  Future<void> _refreshItems() async {
-    if (shoppingDao != null) {
-      final result = await shoppingDao!.findAllItems();
-      setState(() {
-        items = result;
+    $FloorAppDatabase.databaseBuilder('app_database.db').build().then((db) {
+      shoppingDao = db.shoppingDao;
+      shoppingDao.findAllItems().then((listOfItems) {
+        setState(() {
+          items = listOfItems;
+        });
       });
-    }
-  }
-
-  Future<void> _addItem() async {
-    if (_nameController.text.isNotEmpty && _quantityController.text.isNotEmpty) {
-      final item = ShoppingItem(
-        name: _nameController.text,
-        quantity: _quantityController.text,
-      );
-      await shoppingDao?.insertItem(item); // mark 1: save to DB on Add
-      _nameController.clear();
-      _quantityController.clear();
-      _refreshItems();
-    }
-  }
-
-  Future<void> _deleteItem(ShoppingItem item) async {
-    await shoppingDao?.deleteItem(item); // mark 3: remove from DB
-    _refreshItems();
+    });
   }
 
   @override
@@ -87,77 +56,87 @@ class _MyHomePageState extends State<MyHomePage> {
     super.dispose();
   }
 
-  Widget listPage(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Shopping List')),
+      body: reactiveLayout(),
+    );
+  }
+
+  // --- Responsive decision happens here ---
+  Widget reactiveLayout() {
+    var size = MediaQuery.of(context).size;
+    var height = size.height;
+    var width = size.width;
+
+    // Landscape / tablet / desktop → list and detail side by side
+    if ((width > height) && (width > 720)) {
+      return Row(
+        children: [
+          Expanded(flex: 1, child: listPage()),
+          Expanded(
+            flex: 2,
+            child: selectedItem == null
+                ? const Center(child: Text('Select an item to see details'))
+                : detailsPage(),
+          ),
+        ],
+      );
+    } else {
+      // Phone / portrait → either the list OR the detail (full page)
+      if (selectedItem == null) {
+        return listPage();
+      } else {
+        return detailsPage();
+      }
+    }
+  }
+
+  // --- The master (list) ---
+  Widget listPage() {
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _nameController,
-                      decoration: const InputDecoration(hintText: "Enter item"),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: _quantityController,
-                      decoration:
-                      const InputDecoration(hintText: "Enter quantity"),
-                      keyboardType: TextInputType.number,
-                    ),
-                  ),
-                ],
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _nameController,
+                decoration: const InputDecoration(hintText: 'Item name'),
               ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _addItem,
-                  child: const Text("Add"),
-                ),
+            ),
+            Expanded(
+              child: TextField(
+                controller: _quantityController,
+                decoration: const InputDecoration(hintText: 'Quantity'),
               ),
-            ],
-          ),
+            ),
+            ElevatedButton(
+              onPressed: addItem,
+              child: const Text('Add'),
+            ),
+          ],
         ),
         Expanded(
-          child: items.isEmpty
-              ? const Center(child: Text("There are no items in the list"))
-              : ListView.builder(
+          child: ListView.builder(
             itemCount: items.length,
-            itemBuilder: (context, index) {
-              final item = items[index];
-              return ListTile(
-                title: Text(
-                    "${index + 1}: ${item.name}  -  quantity: ${item.quantity}"),
-                onLongPress: () {
-                  showDialog(
-                    context: context,
-                    builder: (BuildContext context) {
-                      return AlertDialog(
-                        title: const Text("Delete item"),
-                        content: Text('Delete "${item.name}"?'),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: const Text("Cancel"),
-                          ),
-                          TextButton(
-                            onPressed: () {
-                              _deleteItem(item);
-                              Navigator.pop(context);
-                            },
-                            child: const Text("Delete"),
-                          ),
-                        ],
-                      );
-                    },
-                  );
+            itemBuilder: (context, rowNum) {
+              // Requirement 1: Tap instead of long-press
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    selectedItem = items[rowNum];
+                  });
                 },
+                child: Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Row(
+                    children: [
+                      Text('${rowNum + 1}: '),
+                      Text(items[rowNum].name),
+                    ],
+                  ),
+                ),
               );
             },
           ),
@@ -166,16 +145,61 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text(widget.title),
-      ),
-      body: shoppingDao == null
-          ? const Center(child: CircularProgressIndicator())
-          : listPage(context),
+  // --- The detail ---
+  Widget detailsPage() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text('Name: ${selectedItem!.name}'),
+        Text('Quantity: ${selectedItem!.quantity}'),
+        Text('Database id: ${selectedItem!.id}'),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ElevatedButton(
+              onPressed: deleteItem,
+              child: const Text('Delete'),
+            ),
+            const SizedBox(width: 12),
+            ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  selectedItem = null;   // Requirement 4: Close
+                });
+              },
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      ],
     );
+  }
+
+  void addItem() {
+    final newItem = ShoppingItem(
+      name: _nameController.text,
+      quantity: _quantityController.text,
+    );
+    shoppingDao.insertItem(newItem).then((_) {
+      // Reload so the row picks up its auto-generated database id
+      shoppingDao.findAllItems().then((listOfItems) {
+        setState(() {
+          items = listOfItems;
+          _nameController.clear();
+          _quantityController.clear();
+        });
+      });
+    });
+  }
+
+  // Requirement 3: Delete from list AND database
+  void deleteItem() {
+    final toDelete = selectedItem!;
+    shoppingDao.deleteItem(toDelete).then((_) {
+      setState(() {
+        items.remove(toDelete);
+        selectedItem = null;   // detail disappears after delete
+      });
+    });
   }
 }
